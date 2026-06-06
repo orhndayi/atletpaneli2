@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elit Atlet Paneli | Pro Güreş Asistanı</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js (Grafikler İçin) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        blood: { 500: '#c53030', 600: '#9b2c2c', 900: '#742a2a' },
+                        dark: { 600: '#2d3748', 700: '#1a202c', 800: '#171923', 900: '#0f1115' },
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0f1115; color: #e2e8f0; font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #171923; }
+        ::-webkit-scrollbar-thumb { background: #2d3748; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #c53030; }
+        .task-checkbox:checked + div { text-decoration: line-through; color: #4a5568; }
+        .nav-btn.active { background-color: #1a202c; color: #fff; border-right: 3px solid #c53030; }
+        .nav-btn.active svg { color: #c53030; }
+        .chat-bubble-coach { background-color: #2d3748; border-bottom-left-radius: 0; }
+        .chat-bubble-user { background-color: #9b2c2c; border-bottom-right-radius: 0; }
+        
+        /* Loading Overlay */
+        #loading-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #0f1115; z-index: 9999; display: flex;
+            flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.5s ease;
+        }
+        .spinner {
+            width: 50px; height: 50px; border: 5px solid #2d3748;
+            border-top-color: #c53030; border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden selection:bg-blood-500 selection:text-white">
+
+    <!-- Loading Screen -->
+    <div id="loading-overlay">
+        <div class="spinner mb-4"></div>
+        <h2 class="text-white font-black uppercase tracking-widest text-xl">Bulut Sistemine Bağlanılıyor...</h2>
+        <p class="text-gray-500 text-sm font-mono mt-2">Biyometrik veriler senkronize ediliyor</p>
+    </div>
+
+    <aside class="w-20 lg:w-72 bg-dark-800 border-r border-dark-700 flex flex-col justify-between transition-all duration-300 z-20 shrink-0">
+        <div class="overflow-y-auto">
+            <div class="h-20 flex items-center justify-center lg:justify-start lg:px-6 border-b border-dark-700 shrink-0">
+                <svg class="w-8 h-8 text-blood-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                <span class="hidden lg:block ml-3 font-black text-xl tracking-tighter uppercase text-white">Elit<span class="text-blood-500">Atlet</span></span>
+            </div>
+            
+            <nav class="mt-4 px-2 space-y-1">
+                <p class="hidden lg:block text-xs font-bold text-gray-500 uppercase tracking-widest px-4 pt-2 pb-1">Operasyon Merkezi</p>
+                <button onclick="window.switchTab('dashboard')" id="nav-dashboard" class="nav-btn active w-full flex items-center justify-center lg:justify-start p-3 rounded-lg text-gray-400 hover:text-white transition-colors group">
+                    <svg class="w-6 h-6 group-hover:text-blood-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                    <span class="hidden lg:block ml-3 font-semibold text-sm uppercase tracking-wide">Ana Üs</span>
+                </button>
+                <button onclick="window.switchTab('workout')" id="nav-workout" class="nav-btn w-full flex items-center justify-center lg:justify-start p-3 rounded-lg text-gray-400 hover:text-white transition-colors group">
+                    <svg class="w-6 h-6 group-hover:text-blood-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                    <span class="hidden lg:block ml-3 font-semibold text-sm uppercase tracking-wide">Detaylı İdman</span>
+                </button>
+                <button onclick="window.switchTab('nutrition')" id="nav-nutrition" class="nav-btn w-full flex items-center justify-center lg:justify-start p-3 rounded-lg text-gray-400 hover:text-white transition-colors group">
+                    <svg class="w-6 h-6 group-hover:text-blood-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                    <span class="hidden lg:block ml-3 font-semibold text-sm uppercase tracking-wide">Yakıt & Hidrasyon</span>
+                </button>
+                <button onclick="window.switchTab('log')" id="nav-log" class="nav-btn w-full flex items-center justify-center lg:justify-start p-3 rounded-lg text-gray-400 hover:text-white transition-colors group">
+                    <svg class="w-6 h-6 group-hover:text-blood-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span class="hidden lg:block ml-3 font-semibold text-sm uppercase tracking-wide">Biyometri Gir</span>
+                </button>
+                <button onclick="window.switchTab('weekly')" id="nav-weekly" class="nav-btn w-full flex items-center justify-center lg:justify-start p-3 rounded-lg text-gray-400 hover:text-white transition-colors group">
+                    <svg class="w-6 h-6 group-hover:text-blood-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    <span class="hidden lg:block ml-3 font-semibold text-sm uppercase tracking-wide">Haftalık Plan</span>
+                </button>
+
+                <p class="hidden lg:block text-xs font-bold text-gray-500 uppercase tracking-widest px-4 pt-4 pb-1">Analiz & İletişim</p>
+                <button onclick="window.switchTab('stats')" id="nav-stats" class="nav-btn w-full flex items-center justify-center lg:justify-start p-3 rounded-lg text-gray-400 hover:text-white transition-colors group">
+                    <svg class="w-6 h-6 group-hover:text-blood-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path></svg>
+                    <span class="hidden lg:block ml-3 font-semibold text-sm uppercase tracking-wide">Performans Grafikleri</span>
+                </button>
+                <button onclick="window.switchTab('chat')" id="nav-chat" class="nav-btn w-full flex items-center justify-center lg:justify-start p-3 rounded-lg text-gray-400 hover:text-white transition-colors group">
+                    <svg class="w-6 h-6 group-hover:text-blood-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+                    <span class="hidden lg:block ml-3 font-semibold text-sm uppercase tracking-wide">Koç ile Konuş</span>
+                </button>
+                <button onclick="window.switchTab('mental')" id="nav-mental" class="nav-btn w-full flex items-center justify-center lg:justify-start p-3 rounded-lg text-gray-400 hover:text-white transition-colors group">
+                    <svg class="w-6 h-6 group-hover:text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    <span class="hidden lg:block ml-3 font-semibold text-sm uppercase tracking-wide">Mental Merkez</span>
+                </button>
+
+                <p class="hidden lg:block text-xs font-bold text-gray-500 uppercase tracking-widest px-4 pt-4 pb-1">Federasyon & Profil</p>
+                <button onclick="window.switchTab('calendar')" id="nav-calendar" class="nav-btn w-full flex items-center justify-center lg:justify-start p-3 rounded-lg text-gray-400 hover:text-white transition-colors group">
+                    <svg class="w-6 h-6 group-hover:text-blood-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    <span class="hidden lg:block ml-3 font-semibold text-sm uppercase tracking-wide">TGF Fikstür & Maçlar</span>
+                </button>
+                <button onclick="window.switchTab('settings')" id="nav-settings" class="nav-btn w-full flex items-center justify-center lg:justify-start p-3 rounded-lg text-gray-400 hover:text-white transition-colors group">
+                    <svg class="w-6 h-6 group-hover:text-blood-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    <span class="hidden lg:block ml-3 font-semibold text-sm uppercase tracking-wide">Profil Ayarları</span>
+                </button>
+            </nav>
+        </div>
+
+        <div class="p-4 border-t border-dark-700 shrink-0 bg-dark-800">
+            <div class="flex items-center justify-center lg:justify-start">
+                <img src="https://placehold.co/100x100/22262f/c53030?text=AT" id="sidebar-avatar" class="w-10 h-10 rounded-full border-2 border-dark-700 object-cover">
+                <div class="hidden lg:block ml-3">
+                    <p class="text-xs text-gray-400 font-mono" id="sidebar-style-weight">Güreşçi / -</p>
+                    <p class="text-sm font-bold text-white truncate w-32" id="sidebar-name">Bağlanıyor...</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col h-screen overflow-hidden bg-dark-900 relative">
+        <header class="h-20 bg-dark-800/80 backdrop-blur-md border-b border-dark-700 flex items-center justify-between px-4 lg:px-8 z-10 shrink-0">
+            <div>
+                <h1 id="page-title" class="text-xl lg:text-2xl font-black text-white uppercase tracking-wider">ANA ÜS</h1>
+                <p class="text-xs lg:text-sm text-gray-400 font-mono mt-1" id="current-date"></p>
+            </div>
+            <div class="flex items-center gap-6">
+                <div class="text-right hidden md:block">
+                    <p class="text-xs text-gray-500 font-bold uppercase tracking-widest mb-1">Günlük Görev Uyumu</p>
+                    <div class="w-32 h-2 bg-dark-700 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-blood-500 transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div id="content-area" class="flex-1 overflow-y-auto p-4 lg:p-8 relative">
+            <!-- İçerik Dinamik Yüklenecek -->
+        </div>
+
+        <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, collection, addDoc, query, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Çevre Değişkenleri ve Firebase Kurulumu
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'gures-koc-app';
+        let firebaseConfig = {};
+        try {
+            firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        } catch(e) { console.warn("Firebase config error, using default"); }
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        let currentUser = null;
+        let currentTab = 'dashboard';
+
+        // Tarih
+        document.getElementById('current-date').textContent = new Date().toLocaleDateString('tr-TR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+        let weightChartInstance = null;
+        let hrvChartInstance = null;
+
+        // Merkezi State (Cloud'dan beslenecek)
+        const state = {
+            profile: { firstName: 'İsimsiz', lastName: 'Atlet', wrestlingStyle: 'Serbest', targetWeight: 86.0 },
+            tasks: [],
+            readinessScore: 80,
+            weight: 86.0,
+            sleep: 8.0,
+            waterIntake: 0,
+            waterGoal: 4.5,
+            nutritionLog: { calories: 0, goalCalories: 3500, protein: 0, goalProtein: 220, carbs: 0, goalCarbs: 400, fats: 0, goalFats: 90 },
+            workoutDetails: { warmup: [], main: [], technical: [], cooldown: [] },
+            coachNote: 'Verileriniz buluttan yükleniyor...',
+            history: { labels: [], weightData: [], hrvData: [] },
+            chatHistory: [],
+            mentalLogs: [],
+            weeklyPlan: [
+                { day: 'Pzt', type: 'Yüksek Şiddet', desc: 'Patlayıcı Güç + Canlı Güreş', status: 'current', note: 'Maksimum efor.' },
+                { day: 'Sal', type: 'Orta Şiddet', desc: 'Teknik Drill + Laktat Eşiği', status: 'upcoming', note: 'Odağını kaybetme.' },
+                { day: 'Çar', type: 'Aktif Toparlanma', desc: 'Mobilite + Video Analiz', status: 'upcoming', note: 'Zihni dinlendir.' },
+                { day: 'Per', type: 'Yüksek Şiddet', desc: 'Maksimum Kuvvet + Durumsal Güreş', status: 'upcoming', note: 'Agresif dominasyon.' },
+                { day: 'Cum', type: 'Orta Şiddet', desc: 'Kondisyon + Hız', status: 'upcoming', note: 'Nabzı kontrol et.' },
+                { day: 'Cmt', type: 'Simülasyon', desc: 'Maç Simülasyonu (3x3 dk)', status: 'upcoming', note: 'Turnuva provası.' },
+                { day: 'Paz', type: 'Tam Dinlenme', desc: 'Mental Hazırlık + Aile/Sosyal', status: 'upcoming', note: 'Sistemi sıfırla.' }
+            ],
+            matches: [
+                { date: '12-14 Haziran 2026', title: 'UWW Yaşar Doğu Turnuvası', location: 'İstanbul', style: 'Serbest', status: 'Yaklaşıyor', daysLeft: 6 },
+                { date: '3-5 Temmuz 2026', title: 'Tarihi Kırkpınar Yağlı Güreşleri', location: 'Edirne', style: 'Geleneksel', status: 'Planlandı', daysLeft: 27 },
+                { date: '15-20 Ağustos 2026', title: 'Türkiye Şampiyonası', location: 'Ankara', style: 'Serbest/Grekoromen', status: 'Hazırlık', daysLeft: 70 }
+            ]
+        };
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+                await initCloudData();
+                document.getElementById('loading-overlay').style.opacity = '0';
+                setTimeout(() => document.getElementById('loading-overlay').style.display = 'none', 500);
+            }
+        });
+
+        if (typeof __initial_auth_token !== 'undefined') {
+            signInWithCustomToken(auth, __initial_auth_token).catch(e => console.error("Auth Error:", e));
+        } else {
+            signInAnonymously(auth).catch(e => console.error("Anon Auth Error:", e));
+        }
+
+        async function initCloudData() {
+            if (!currentUser) return;
+            const uid = currentUser.uid;
+            const coreDocRef = doc(db, 'artifacts', appId, 'users', uid, 'coreData', 'main');
+            
+            // Core Data Listener
+            onSnapshot(coreDocRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    state.profile = data.profile || state.profile;
+                    state.readinessScore = data.readinessScore || state.readinessScore;
+                    state.weight = data.weight || state.weight;
+                    state.sleep = data.sleep || state.sleep;
+                    state.waterIntake = data.waterIntake || state.waterIntake;
+                    state.nutritionLog = data.nutritionLog || state.nutritionLog;
+                    state.tasks = data.tasks || [];
+                    state.history = data.history || { labels: [], weightData: [], hrvData: [] };
+                    
+                    generateWorkoutAlg(); // Recalculate AI plan
+                    updateProfileUI();
+                    window.switchTab(currentTab); // Re-render current tab
+                } else {
+                    // Seed initial data
+                    generateWorkoutAlg(); 
+                    setDoc(coreDocRef, {
+                        profile: state.profile, readinessScore: state.readinessScore, weight: state.weight,
+                        sleep: state.sleep, waterIntake: state.waterIntake, nutritionLog: state.nutritionLog,
+                        tasks: state.tasks, history: { labels: ['Bugün'], weightData: [86.0], hrvData: [80] }
+                    });
+                }
+            }, (err) => console.error(err));
+
+            // Chats Listener
+            const chatsCol = collection(db, 'artifacts', appId, 'users', uid, 'chats');
+            onSnapshot(chatsCol, (snapshot) => {
+                let chats = snapshot.docs.map(d => d.data());
+                chats.sort((a,b) => a.timestamp - b.timestamp);
+                if(chats.length === 0) {
+                    addDoc(chatsCol, { sender: 'coach', text: 'Sisteme hoş geldin şampiyon. Tüm verilerin güvenli bir şekilde buluta kaydediliyor. Makale destekli modern koçluk başlasın.', timestamp: Date.now() });
+                } else {
+                    state.chatHistory = chats;
+                    if(currentTab === 'chat') {
+                        const container = document.getElementById('chat-messages-container');
+                        if(container) {
+                            container.innerHTML = views.renderChatMessages();
+                            window.scrollToBottom();
+                        }
+                    }
+                }
+            }, (err) => console.error(err));
+
+            // Mental Logs Listener
+            const mentalCol = collection(db, 'artifacts', appId, 'users', uid, 'mentalLogs');
+            onSnapshot(mentalCol, (snapshot) => {
+                let logs = snapshot.docs.map(d => d.data());
+                logs.sort((a,b) => b.timestamp - a.timestamp); // Yeni en üstte
+                state.mentalLogs = logs;
+                if(currentTab === 'mental') window.switchTab('mental');
+            }, (err) => console.error(err));
+        }
+
+        function generateWorkoutAlg() {
+            const r = state.readinessScore;
+            const style = state.profile.wrestlingStyle;
+            
+            // Makale Destekli Yönlendirme
+            if (r >= 80) {
+                state.coachNote = `"Merkezi sinir sistemin savaşa hazır (HRV: %${r}). Makale: 'Kraemer et al. (2012) Periodization in Sports' araştırmasına göre HRV %80 üzeri olduğunda laktat eşiğini zorlayan ve ATP-PC sistemini tüketen %90RM şiddetine çıkmak kas adaptasyonunu maksimize eder. Bugün parçalıyoruz!"`;
+                if(state.tasks.length === 0) state.tasks = [
+                    { id: 't1', type: 'training', text: `Sabah: Patlayıcı Güç & Kondisyon`, completed: false },
+                    { id: 't2', type: 'nutrition', text: 'Kahvaltı: Kompleks Karbonhidrat Yüklemesi', completed: false },
+                    { id: 't3', type: 'training', text: `Akşam: Şiddetli Canlı Güreş`, completed: false }
+                ];
+                state.workoutDetails = {
+                    warmup: ["10dk Tempolu Koşu", "Dinamik Esneme", "Boyun Köprüsü ve Sprawl (3x10)"],
+                    main: [
+                        { name: "Power Snatch", sets: "5", reps: "3", intensity: "%85 RM", notes: "Bilim: Hızlı kasılan (Tip 2X) lifleri uyarır." },
+                        { name: "Back Squat", sets: "4", reps: "5", intensity: "%85 RM", notes: "Derin in, eksplozyonla kalk." }
+                    ],
+                    technical: style === 'Serbest' ? ["Tek dalma ve yerden çırpma drili (6x3dk)"] : ["Bel kündesi ve supleks pozisyon çalışmaları (6x3dk)"],
+                    cooldown: ["15dk Zone 1 Bisiklet", "Foam Roller"]
+                };
+            } else if (r >= 50) {
+                state.coachNote = `"Sistem toparlanma evresinde (HRV: %${r}). Makale: 'Jamieson (2014) Ultimate MMA Conditioning' çalışmasına göre bu aralıkta kalbin atım hacmini büyütmek için Zone 2 (Nabız 130-140) kardiyo yapmak hücresel onarımı hızlandırır. Temel dayanıklılık inşa ediyoruz."`;
+                if(state.tasks.length === 0) state.tasks = [
+                    { id: 't1', type: 'training', text: `Sabah: Zone 2 Kardiyo (Nabız 130)`, completed: false },
+                    { id: 't2', type: 'nutrition', text: 'Gün Boyu: Protein ağırlıklı sentez', completed: false }
+                ];
+                state.workoutDetails = {
+                    warmup: ["15dk İp Atlama", "Shadow Wrestling"],
+                    main: [ { name: "Kettlebell Swing", sets: "4", reps: "15", intensity: "Orta", notes: "Aerobik kapasite inşası." } ],
+                    technical: ["Pozisyon koruma ve Pummeling"],
+                    cooldown: ["20dk Derin Nefes"]
+                };
+            } else {
+                state.coachNote = `"Alarm Zilleri! (HRV: %${r}). Makale: 'Meeusen et al. (2013) Overtraining Syndrome' raporuna göre bu seviyede kortizol tavan yapar. Eğer bugün mindere çıkarsan sakatlanma riskin %400 artar. Sistemik enflamasyonu düşürmek için bugün tam dinlenme veriyorum."`;
+                if(state.tasks.length === 0) state.tasks = [
+                    { id: 't1', type: 'recovery', text: 'Sabah: Eklem Mobilitesi & Yoga', completed: false },
+                    { id: 't2', type: 'recovery', text: 'Akşam: Kontrast Duş Terapisi', completed: false }
+                ];
+                state.workoutDetails = {
+                    warmup: ["Hafif eklem rotasyonları"],
+                    main: [ { name: "Zorunlu Dinlenme", sets: "-", reps: "-", intensity: "%0", notes: "Kortizol düşürme protokolü." } ],
+                    technical: ["Sadece mental analiz (Maç izleme)"],
+                    cooldown: ["Buz banyosu / Sıcak soğuk geçiş"]
+                };
+            }
+        }
+
+        // UI Güncelleyiciler
+        function updateProfileUI() {
+            const initials = (state.profile.firstName.charAt(0) + state.profile.lastName.charAt(0)).toUpperCase() || 'AT';
+            const avatar = document.getElementById('sidebar-avatar');
+            if(avatar) avatar.src = `https://placehold.co/100x100/22262f/c53030?text=${initials}`;
+            const nameEl = document.getElementById('sidebar-name');
+            if(nameEl) nameEl.innerText = `${state.profile.firstName} ${state.profile.lastName}`;
+            const styleEl = document.getElementById('sidebar-style-weight');
+            if(styleEl) styleEl.innerText = `${state.profile.wrestlingStyle} / ${state.weight}kg`;
+        }
+
+        window.showToast = function(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'bg-dark-700 border border-dark-600 text-white px-4 py-3 rounded-lg shadow-lg shadow-black/50 font-mono text-sm border-l-4 border-l-blood-500 transform transition-all duration-300 translate-y-10 opacity-0';
+            toast.innerText = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.remove('translate-y-10', 'opacity-0'), 10);
+            setTimeout(() => { toast.classList.add('opacity-0'); setTimeout(() => toast.remove(), 300); }, 3000);
+        };
+
+        window.saveProfile = async function(e) {
+            e.preventDefault();
+            if(!currentUser) return;
+            const uid = currentUser.uid;
+            
+            const newProfile = {
+                firstName: document.getElementById('firstName-input').value,
+                lastName: document.getElementById('lastName-input').value,
+                wrestlingStyle: document.getElementById('style-input').value,
+                targetWeight: parseFloat(document.getElementById('targetWeight-input').value)
+            };
+            
+            await updateDoc(doc(db, 'artifacts', appId, 'users', uid, 'coreData', 'main'), { profile: newProfile });
+            window.showToast('PROFİL BULUTA KAYDEDİLDİ.');
+        };
+
+        window.saveBiometrics = async function(e) {
+            e.preventDefault();
+            if(!currentUser) return;
+            
+            const hrv = parseInt(document.getElementById('hrv-input').value);
+            const w = parseFloat(document.getElementById('weight-input').value);
+            const slp = parseFloat(document.getElementById('sleep-input').value);
+            
+            // Geçmiş veriyi bulutta da güncelle
+            let newHist = { ...state.history };
+            const todayStr = new Date().toLocaleDateString('tr-TR', {day:'numeric', month:'short'});
+            if(newHist.labels.length > 7) { newHist.labels.shift(); newHist.weightData.shift(); newHist.hrvData.shift(); }
+            newHist.labels.push(todayStr);
+            newHist.weightData.push(w);
+            newHist.hrvData.push(hrv);
+
+            await updateDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'coreData', 'main'), { 
+                readinessScore: hrv, weight: w, sleep: slp, history: newHist, tasks: [] // Görevleri yeni güne sıfırla
+            });
+            window.showToast('BİYOMETRİ BULUTA İŞLENDİ. PROGRAM YENİDEN ÇİZİLDİ.');
+        };
+
+        window.toggleTask = async function(taskId) {
+            if(!currentUser) return;
+            const newTasks = state.tasks.map(t => t.id === taskId ? { ...t, completed: !t.completed } : t);
+            await updateDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'coreData', 'main'), { tasks: newTasks });
+        };
+
+        window.addWater = async function(amount) {
+            if(!currentUser) return;
+            const newWater = Math.min(state.waterGoal, +(state.waterIntake + amount).toFixed(1));
+            await updateDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'coreData', 'main'), { waterIntake: newWater });
+            window.showToast('SU TÜKETİMİ BULUTA EKLENDİ.');
+        };
+
+        window.updateMacro = async function(macro) {
+            if(!currentUser) return;
+            const inputVal = parseInt(document.getElementById(`${macro}-input`).value) || 0;
+            const newLog = { ...state.nutritionLog, [macro]: Math.max(0, inputVal) };
+            await updateDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'coreData', 'main'), { nutritionLog: newLog });
+            window.showToast('MAKROLAR KAYDEDİLDİ.');
+        };
+
+        window.saveMentalLog = async function(e) {
+            e.preventDefault();
+            if(!currentUser) return;
+            
+            const tQ = parseInt(document.getElementById('mental-training-slider').value);
+            const str = parseInt(document.getElementById('mental-stress-slider').value);
+            const conf = parseInt(document.getElementById('mental-confidence-slider').value);
+            const journal = document.getElementById('mental-journal').value;
+
+            let feedback = ""; let focusArea = "";
+            if (str > 7 && conf < 5) {
+                feedback = `Makale Referansı: 'Hanton et al. (2004) Anxiety interpretation in elite athletes'. Yüksek stres ve düşük özgüven tablosu. Zihnin kortizol üretiyor. "Kontrol edebileceklerine" odaklan (Stoik prensip). Nefes al, duruşunu düzelt. Rakiplerin de senin kadar yoruluyor.`;
+                focusArea = "Kognitif Yeniden Yapılandırma";
+            } else if (tQ < 5) {
+                feedback = `Bilişsel Davranışçı Terapi (CBT): Mükemmeliyetçilik tuzağına düşüyorsun. "Bugün kötüydü, demek ki ben yetersizim" bilişsel çarpıtmasıdır. Bugün bedenin sana bir limit gösterdi. Öğrenilmiş dersler, kazanılmış maçlardan daha değerlidir.`;
+                focusArea = "Süreç Odaklılık";
+            } else if (conf >= 8 && tQ >= 8) {
+                feedback = `Mihaly Csikszentmihalyi'nin tanımıyla "Akış (Flow)" durumundasın. Zihin ve beden tam senkronize. Bu hissi nöral ağlarına kazı. Maçta zorlandığında bugünkü gücünü zihinsel çapa (Mental Anchoring) olarak kullan.`;
+                focusArea = "Flow (Akış) & Çapalama";
+            } else {
+                feedback = `Farkındalığın (Mindfulness) yüksek. Yazdığın detaylı notlar, beynindeki amigdala aktivitesini (korku merkezi) düşürerek prefrontal korteksi (mantık) çalıştırır. Makro hedefe odaklan.`;
+                focusArea = "Mindfulness";
+            }
+
+            const newLog = {
+                date: new Date().toLocaleDateString('tr-TR') + ' ' + new Date().toLocaleTimeString('tr-TR', {hour: '2-digit', minute:'2-digit'}),
+                timestamp: Date.now(),
+                trainingQuality: tQ, stress: str, confidence: conf, journal, feedback, focusArea
+            };
+
+            await addDoc(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'mentalLogs'), newLog);
+            window.showToast('PSİKOLOJİK VERİLER BULUTA KAYDEDİLDİ.');
+            document.getElementById('mental-journal').value = ''; // Formu temizle
+        };
+
+        window.sendChatMessage = async function(e) {
+            e.preventDefault();
+            if(!currentUser) return;
+            
+            const input = document.getElementById('chat-input');
+            const msg = input.value.trim();
+            if(!msg) return;
+
+            // Kullanıcı mesajı
+            await addDoc(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'chats'), { sender: 'user', text: msg, timestamp: Date.now() });
+            input.value = '';
+
+            // AI Makale Tabanlı Yanıt (Simülasyon gecikmesi)
+            setTimeout(async () => {
+                let reply = "Anlaşıldı. Plana sadık kal, sürece güven.";
+                const lowerMsg = msg.toLowerCase();
+                
+                if(lowerMsg.includes('ağrı') || lowerMsg.includes('sakat') || lowerMsg.includes('yorgun')) {
+                    reply = "Biyomekanik kural: Ağrı bölgesini ihmal etme. Bugünkü idman şiddetini düşürebiliriz, buz tedavisi enflamasyonu azaltır. (Ref: 'Delayed Onset Muscle Soreness (DOMS) management'). Programı aktif toparlanmaya çekeceğim.";
+                } else if (lowerMsg.includes('kilo') || lowerMsg.includes('diyet') || lowerMsg.includes('açım')) {
+                    reply = `Kilo düşme (Weight Cutting) bilimi: Hedefin olan ${state.profile.targetWeight}kg'a inmek hücre içi suyu yönetmektir. (Ref: 'Artioli et al., 2010'). Tuzu ve basit karbonhidratı anında kes, su atımını (water flushing) başlatacağız.`;
+                } else if (lowerMsg.includes('hazırım') || lowerMsg.includes('iyi')) {
+                    reply = "İşte bu! ATP-PC depon dolu, sinir sistemin reaksiyona hazır. Mindere çık ve domine et.";
+                }
+
+                await addDoc(collection(db, 'artifacts', appId, 'users', currentUser.uid, 'chats'), { sender: 'coach', text: reply, timestamp: Date.now() });
+                window.showToast("KOÇTAN YENİ MESAJ VAR");
+            }, 1500);
+        };
+
+        window.scrollToBottom = function() {
+            const container = document.getElementById('chat-messages-wrapper');
+            if(container) container.scrollTop = container.scrollHeight;
+        };
+
+        const views = {
+            renderChatMessages: () => state.chatHistory.map(chat => `
+                <div class="flex ${chat.sender === 'user' ? 'justify-end' : 'justify-start'} mb-4">
+                    <div class="max-w-[80%] p-4 rounded-xl text-sm md:text-base ${chat.sender === 'user' ? 'chat-bubble-user text-white' : 'chat-bubble-coach text-gray-200 border border-dark-700 shadow-lg'}">
+                        ${chat.sender === 'coach' ? `<p class="text-xs text-gray-500 font-bold mb-1 uppercase tracking-widest flex items-center gap-1"><svg class="w-3 h-3 text-blood-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg> Baş Antrenör (Yapay Zeka)</p>` : ''}
+                        ${chat.text}
+                    </div>
+                </div>
+            `).join(''),
+            
+            dashboard: () => `
+                <div class="fade-in max-w-5xl mx-auto">
+                    <div class="bg-dark-800 border-l-4 border-blood-500 p-6 rounded-r-xl mb-8 shadow-xl relative overflow-hidden">
+                        <div class="absolute -right-4 -bottom-4 opacity-5 pointer-events-none">
+                            <svg class="w-48 h-48" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                        </div>
+                        <h2 class="text-sm font-bold text-gray-400 uppercase tracking-widest mb-2 flex items-center gap-2">
+                            <svg class="w-4 h-4 text-blood-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+                            Bilimsel Koçluk Notu (Bulut Senkronizasyonlu)
+                        </h2>
+                        <p class="text-xl text-white font-medium italic leading-relaxed">${state.coachNote}</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2">
+                            <h3 class="text-white font-extrabold text-lg uppercase tracking-wider mb-4 border-b border-dark-700 pb-2">Günlük Görev Algoritması</h3>
+                            <div class="space-y-3">
+                                ${state.tasks.map(task => `
+                                    <label class="flex items-center p-4 bg-dark-800 hover:bg-dark-700 border border-dark-700 rounded-xl cursor-pointer transition-all group">
+                                        <input type="checkbox" class="task-checkbox w-5 h-5 rounded border-gray-600 text-blood-500 focus:ring-blood-500 bg-dark-900 cursor-pointer" 
+                                            ${task.completed ? 'checked' : ''} onchange="window.toggleTask('${task.id}')">
+                                        <div class="ml-4 flex-1 transition-colors ${task.completed ? 'text-gray-500' : 'text-gray-200'}">
+                                            <span class="text-xs font-bold uppercase tracking-widest mb-1 block 
+                                                ${task.type === 'training' ? 'text-blood-400' : task.type === 'nutrition' ? 'text-blue-400' : 'text-green-400'}">
+                                                ${task.type === 'training' ? 'Antrenman' : task.type === 'nutrition' ? 'Beslenme' : 'Toparlanma'}
+                                            </span>
+                                            <p class="font-medium">${task.text}</p>
+                                        </div>
+                                    </label>
+                                `).join('')}
+                                ${state.tasks.length === 0 ? '<div class="text-gray-500 text-sm font-mono italic p-4 bg-dark-800 rounded-lg">Bugün için veri girilmedi. Lütfen Biyometri Gir sekmesinden güne başlayın.</div>' : ''}
+                            </div>
+                        </div>
+                        <div class="bg-dark-800 border border-dark-700 rounded-xl p-6 shadow-xl h-fit">
+                            <h3 class="text-gray-400 font-bold text-sm uppercase tracking-wider mb-4">Hızlı Durum Özeti</h3>
+                            <div class="space-y-4 font-mono">
+                                <div class="flex justify-between items-center pb-2 border-b border-dark-700"><span class="text-gray-500">Kilo:</span> <span class="${state.weight > state.profile.targetWeight ? 'text-yellow-500' : 'text-green-500'} font-bold">${state.weight} kg</span></div>
+                                <div class="flex justify-between items-center pb-2 border-b border-dark-700"><span class="text-gray-500">Hedef:</span> <span class="text-white">${state.profile.targetWeight} kg</span></div>
+                                <div class="flex justify-between items-center pb-2 border-b border-dark-700"><span class="text-gray-500">HRV (Hazırlık):</span> <span class="${state.readinessScore > 75 ? 'text-green-500' : state.readinessScore > 40 ? 'text-yellow-500' : 'text-blood-500'} font-bold">%${state.readinessScore}</span></div>
+                                <div class="flex justify-between items-center"><span class="text-gray-500">Uyku:</span> <span class="text-white">${state.sleep} Saat</span></div>
+                            </div>
+                            <button onclick="window.switchTab('workout')" class="mt-6 w-full bg-dark-700 hover:bg-dark-600 text-white font-bold py-3 rounded-lg border border-dark-600 transition-colors uppercase text-xs tracking-widest">İdman Detayına Git</button>
+                        </div>
+                    </div>
+                </div>
+            `,
+            workout: () => `
+                <div class="fade-in max-w-5xl mx-auto space-y-6">
+                    <div class="bg-dark-800 border border-blood-900 rounded-xl overflow-hidden shadow-2xl">
+                        <div class="bg-blood-900/30 px-6 py-4 border-b border-blood-900/50 flex justify-between items-center">
+                            <h2 class="text-xl font-black text-white uppercase tracking-widest flex items-center gap-2">
+                                <svg class="w-6 h-6 text-blood-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                Operasyonel İdman Detayı (Cloud Sync)
+                            </h2>
+                            <span class="bg-dark-900 text-blood-400 font-mono text-xs px-3 py-1 rounded border border-blood-900">Skor: ${state.readinessScore}</span>
+                        </div>
+                        <div class="p-6 space-y-8">
+                            <div>
+                                <h3 class="text-gray-400 font-bold uppercase tracking-widest text-sm mb-3 border-b border-dark-700 pb-1">1. Hazırlık ve Isınma</h3>
+                                <ul class="list-disc pl-5 space-y-1 text-gray-200">
+                                    ${state.workoutDetails.warmup.map(w => `<li>${w}</li>`).join('')}
+                                </ul>
+                            </div>
+                            <div>
+                                <h3 class="text-white font-bold uppercase tracking-widest text-sm mb-3 border-b border-dark-700 pb-1">2. Ana Setler (Güç/Kondisyon)</h3>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr class="bg-dark-900 text-gray-400 text-xs uppercase tracking-wider">
+                                                <th class="p-3 font-medium">Hareket</th>
+                                                <th class="p-3 font-medium">Set x Tekrar</th>
+                                                <th class="p-3 font-medium">Şiddet/Yük</th>
+                                                <th class="p-3 font-medium">Bilimsel Koç Notu</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="text-sm divide-y divide-dark-700">
+                                            ${state.workoutDetails.main.map(m => `
+                                                <tr class="hover:bg-dark-700/50 transition-colors">
+                                                    <td class="p-3 font-bold text-white">${m.name}</td>
+                                                    <td class="p-3 font-mono text-blue-400">${m.sets} x ${m.reps}</td>
+                                                    <td class="p-3 font-mono text-blood-400">${m.intensity}</td>
+                                                    <td class="p-3 text-gray-400 italic">${m.notes}</td>
+                                                </tr>
+                                            `).join('')}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div>
+                                <h3 class="text-yellow-500 font-bold uppercase tracking-widest text-sm mb-3 border-b border-dark-700 pb-1">3. Spesifik Teknik (Minder)</h3>
+                                <ul class="list-disc pl-5 space-y-1 text-gray-200">
+                                    ${state.workoutDetails.technical.map(t => `<li>${t}</li>`).join('')}
+                                </ul>
+                            </div>
+                            <div>
+                                <h3 class="text-blue-400 font-bold uppercase tracking-widest text-sm mb-3 border-b border-dark-700 pb-1">4. Soğuma ve Toparlanma</h3>
+                                <ul class="list-disc pl-5 space-y-1 text-gray-200">
+                                    ${state.workoutDetails.cooldown.map(c => `<li>${c}</li>`).join('')}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+            nutrition: () => {
+                const waterPercent = Math.min(100, Math.round((state.waterIntake / state.waterGoal) * 100));
+                return `
+                <div class="fade-in space-y-6 max-w-5xl mx-auto">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-dark-800 border border-dark-700 rounded-xl p-8 shadow-xl">
+                            <h3 class="text-white font-extrabold text-xl uppercase mb-6 flex items-center gap-3 border-b border-dark-700 pb-2">
+                                Makro Biyokimyası (Kalıcı Kayıt)
+                            </h3>
+                            <div class="space-y-8">
+                                <div>
+                                    <div class="flex justify-between text-sm mb-2">
+                                        <span class="text-gray-400 font-bold uppercase tracking-wider">Kalori</span>
+                                        <span class="text-white font-mono">${state.nutritionLog.calories} / ${state.nutritionLog.goalCalories} kcal</span>
+                                    </div>
+                                    <div class="w-full h-3 bg-dark-900 rounded-full overflow-hidden">
+                                        <div class="h-full bg-white transition-all" style="width: ${Math.min(100, (state.nutritionLog.calories/state.nutritionLog.goalCalories)*100)}%"></div>
+                                    </div>
+                                    <div class="mt-3 flex gap-2">
+                                        <input type="number" id="calories-input" value="${state.nutritionLog.calories}" class="bg-dark-900 border border-dark-700 text-white p-2 rounded-lg w-24 font-mono">
+                                        <button onclick="window.updateMacro('calories')" class="bg-dark-700 text-gray-300 px-4 rounded-lg hover:bg-white hover:text-black uppercase text-sm font-bold">Kaydet</button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-sm mb-2">
+                                        <span class="text-blue-400 font-bold uppercase tracking-wider">Protein</span>
+                                        <span class="text-white font-mono">${state.nutritionLog.protein} / ${state.nutritionLog.goalProtein}g</span>
+                                    </div>
+                                    <div class="w-full h-3 bg-dark-900 rounded-full overflow-hidden">
+                                        <div class="h-full bg-blue-500 transition-all" style="width: ${Math.min(100, (state.nutritionLog.protein/state.nutritionLog.goalProtein)*100)}%"></div>
+                                    </div>
+                                     <div class="mt-3 flex gap-2">
+                                        <input type="number" id="protein-input" value="${state.nutritionLog.protein}" class="bg-dark-900 border border-dark-700 text-white p-2 rounded-lg w-24 font-mono">
+                                        <button onclick="window.updateMacro('protein')" class="bg-dark-700 text-gray-300 px-4 rounded-lg hover:bg-blue-600 hover:text-white uppercase text-sm font-bold">Kaydet</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-dark-800 border border-dark-700 rounded-xl p-8 flex flex-col items-center justify-center relative overflow-hidden shadow-xl">
+                            <h3 class="text-white font-extrabold text-xl uppercase mb-8 z-10 flex items-center gap-3">
+                                Hidrasyon Protokolü
+                            </h3>
+                            <div class="relative w-48 h-48 rounded-full border-4 border-dark-700 flex items-center justify-center overflow-hidden z-10 bg-dark-900 shadow-inner">
+                                <div class="absolute bottom-0 w-full bg-blue-600/80 transition-all duration-1000" style="height: ${waterPercent}%"></div>
+                                <div class="relative z-10 text-center">
+                                    <span class="block text-4xl font-black font-mono text-white">${state.waterIntake.toFixed(1)}<span class="text-xl">L</span></span>
+                                    <span class="text-xs text-blue-300 font-bold mt-1 block uppercase">Hedef: ${state.waterGoal}L</span>
+                                </div>
+                            </div>
+                            <div class="mt-8 flex gap-4 z-10 w-full px-4">
+                                <button onclick="window.addWater(0.5)" class="flex-1 py-3 bg-dark-700 hover:bg-blue-600 border border-dark-600 rounded-lg text-white font-bold">+ 0.5 L</button>
+                                <button onclick="window.addWater(1.0)" class="flex-1 py-3 bg-dark-700 hover:bg-blue-600 border border-dark-600 rounded-lg text-white font-bold">+ 1.0 L</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                `;
+            },
+            log: () => `
+                <div class="fade-in max-w-3xl mx-auto">
+                    <div class="bg-dark-800 border border-dark-700 rounded-xl p-8 shadow-2xl">
+                        <div class="mb-8 border-b border-dark-700 pb-4">
+                            <h2 class="text-2xl font-black text-white uppercase tracking-widest">Sabah Biyometrisi</h2>
+                            <p class="text-gray-400 text-sm mt-2">Bu veriler buluta kaydedilir ve AI Koç makale referanslarıyla yeni programınızı çizer.</p>
+                        </div>
+                        <form onsubmit="window.saveBiometrics(event)" class="space-y-6">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-300 mb-2 uppercase tracking-wide">HRV Skoru (0-100) <span class="text-blood-500">*</span></label>
+                                    <input type="number" id="hrv-input" min="0" max="100" value="${state.readinessScore}" class="w-full bg-dark-900 border-2 border-dark-700 rounded-lg p-4 text-white font-mono text-xl focus:border-blood-500 focus:outline-none transition-colors" required>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-300 mb-2 uppercase tracking-wide">Kilo (KG) <span class="text-blood-500">*</span></label>
+                                    <input type="number" step="0.1" id="weight-input" value="${state.weight}" class="w-full bg-dark-900 border-2 border-dark-700 rounded-lg p-4 text-white font-mono text-xl focus:border-blood-500 focus:outline-none transition-colors" required>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-300 mb-2 uppercase tracking-wide">Uyku (Saat) <span class="text-blood-500">*</span></label>
+                                    <input type="number" step="0.5" id="sleep-input" value="${state.sleep}" class="w-full bg-dark-900 border-2 border-dark-700 rounded-lg p-4 text-white font-mono text-xl focus:border-blood-500 focus:outline-none transition-colors" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full bg-blood-600 hover:bg-blood-500 text-white font-black py-4 rounded-lg transition-colors uppercase tracking-widest mt-4 shadow-lg shadow-blood-600/20">Buluta İşle & Programı Çiz</button>
+                        </form>
+                    </div>
+                </div>
+            `,
+            settings: () => `
+                <div class="fade-in space-y-6 max-w-2xl mx-auto">
+                    <div class="bg-dark-800 border border-dark-700 rounded-xl p-8 shadow-2xl">
+                        <div class="flex items-center gap-4 mb-8 border-b border-dark-700 pb-4">
+                            <div>
+                                <h3 class="text-2xl font-black text-white uppercase tracking-wider">Profil Ayarları (Cloud Sync)</h3>
+                            </div>
+                        </div>
+                        <form onsubmit="window.saveProfile(event)" class="space-y-6">
+                            <div class="grid grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-300 mb-2 uppercase tracking-wide">Ad</label>
+                                    <input type="text" id="firstName-input" value="${state.profile.firstName}" class="w-full bg-dark-900 border-2 border-dark-700 rounded-lg p-3 text-white focus:border-blood-500 focus:outline-none" required>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-300 mb-2 uppercase tracking-wide">Soyad</label>
+                                    <input type="text" id="lastName-input" value="${state.profile.lastName}" class="w-full bg-dark-900 border-2 border-dark-700 rounded-lg p-3 text-white focus:border-blood-500 focus:outline-none" required>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-300 mb-2 uppercase tracking-wide">Güreş Stili</label>
+                                    <select id="style-input" class="w-full bg-dark-900 border-2 border-dark-700 rounded-lg p-3 text-white focus:border-blood-500 focus:outline-none" required>
+                                        <option value="Serbest" ${state.profile.wrestlingStyle === 'Serbest' ? 'selected' : ''}>Serbest Stil</option>
+                                        <option value="Grekoromen" ${state.profile.wrestlingStyle === 'Grekoromen' ? 'selected' : ''}>Grekoromen Stil</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-300 mb-2 uppercase tracking-wide">Hedef Siklet (KG)</label>
+                                    <input type="number" step="0.1" id="targetWeight-input" value="${state.profile.targetWeight}" class="w-full bg-dark-900 border-2 border-dark-700 rounded-lg p-3 text-white font-mono focus:border-blood-500 focus:outline-none" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full bg-dark-700 hover:bg-gray-600 text-white font-black py-4 rounded-lg transition-colors uppercase tracking-widest mt-6 border border-dark-600">Değişiklikleri Buluta Kaydet</button>
+                        </form>
+                    </div>
+                </div>
+            `,
+            stats: () => `
+                <div class="fade-in max-w-5xl mx-auto space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-dark-800 border border-dark-700 rounded-xl p-6 shadow-xl">
+                            <h3 class="text-white font-extrabold text-lg uppercase tracking-wider mb-4">Vücut Ağırlığı Trendi (kg)</h3>
+                            <div class="relative h-64 w-full">
+                                <canvas id="weightChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="bg-dark-800 border border-dark-700 rounded-xl p-6 shadow-xl">
+                            <h3 class="text-white font-extrabold text-lg uppercase tracking-wider mb-4">Hazırlık Skoru (HRV %)</h3>
+                            <div class="relative h-64 w-full">
+                                <canvas id="hrvChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `,
+            chat: () => `
+                <div class="fade-in max-w-4xl mx-auto h-[calc(100vh-140px)] flex flex-col bg-dark-800 border border-dark-700 rounded-xl shadow-2xl overflow-hidden">
+                    <div class="bg-dark-900 border-b border-dark-700 p-4 flex items-center gap-4 shrink-0">
+                        <div class="relative">
+                            <img src="https://placehold.co/100x100/171923/c53030?text=KOC" class="w-12 h-12 rounded-full border border-dark-600">
+                            <div class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 border-2 border-dark-900 rounded-full"></div>
+                        </div>
+                        <div>
+                            <h3 class="text-white font-black uppercase tracking-wider text-lg">Baş Antrenör (Yapay Zeka)</h3>
+                            <p class="text-xs text-gray-400 font-mono">Çevrimiçi • Makale tabanlı yanıt veriyor</p>
+                        </div>
+                    </div>
+                    <div id="chat-messages-wrapper" class="flex-1 overflow-y-auto p-6 flex flex-col gap-2 bg-[#0a0c10]">
+                        <div id="chat-messages-container">
+                            ${views.renderChatMessages()}
+                        </div>
+                    </div>
+                    <div class="p-4 bg-dark-900 border-t border-dark-700 shrink-0">
+                        <form onsubmit="window.sendChatMessage(event)" class="flex gap-3">
+                            <input type="text" id="chat-input" placeholder="Koça bir soru sor veya durumunu bildir..." 
+                                class="flex-1 bg-dark-800 border border-dark-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blood-500 transition-colors" autocomplete="off">
+                            <button type="submit" class="bg-blood-600 hover:bg-blood-500 text-white px-6 py-3 rounded-lg font-bold uppercase tracking-widest transition-colors flex items-center gap-2">
+                                Gönder
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            `,
+            calendar: () => `
+                <div class="fade-in max-w-5xl mx-auto space-y-6">
+                    <div class="bg-dark-800 border border-dark-700 rounded-xl p-8 shadow-xl">
+                        <div class="flex justify-between items-center mb-6 border-b border-dark-700 pb-4">
+                            <h2 class="text-2xl font-black text-white uppercase tracking-widest flex items-center gap-3">
+                                <svg class="w-8 h-8 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                TGF / UWW Fikstür & Kamp Takvimi
+                            </h2>
+                        </div>
+                        <div class="space-y-4">
+                            ${state.matches.map(match => `
+                                <div class="bg-dark-900 border border-dark-700 hover:border-dark-500 p-5 rounded-lg flex flex-col md:flex-row md:items-center justify-between transition-colors gap-4">
+                                    <div class="flex items-center gap-6">
+                                        <div class="text-center w-24 shrink-0 bg-dark-800 py-2 rounded border border-dark-700">
+                                            <span class="block text-2xl font-black text-white font-mono">${match.daysLeft}</span>
+                                            <span class="block text-[10px] text-gray-500 uppercase font-bold tracking-widest mt-1">Gün Kaldı</span>
+                                        </div>
+                                        <div>
+                                            <h4 class="text-lg font-bold text-white mb-1">${match.title}</h4>
+                                            <p class="text-sm text-gray-400 flex items-center gap-2 font-mono">
+                                                <svg class="w-4 h-4 text-blood-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                                ${match.location} | <span class="text-blue-400">${match.style}</span> | ${match.date}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="shrink-0 text-right">
+                                        <span class="inline-block px-3 py-1 text-xs font-bold uppercase tracking-widest rounded bg-dark-800 text-gray-400 border border-dark-600">
+                                            ${match.status}
+                                        </span>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `,
+            weekly: () => `
+                <div class="fade-in max-w-5xl mx-auto space-y-6">
+                    <div class="bg-dark-800 border border-dark-700 rounded-xl p-8 shadow-xl">
+                        <div class="flex justify-between items-center mb-6 border-b border-dark-700 pb-4">
+                            <h2 class="text-2xl font-black text-white uppercase tracking-widest flex items-center gap-3">
+                                <svg class="w-8 h-8 text-blood-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                                Haftalık Makrosikül Planı
+                            </h2>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                            ${state.weeklyPlan.map(day => `
+                                <div class="bg-dark-900 border ${day.status === 'current' ? 'border-blood-500 shadow-[0_0_15px_rgba(197,48,48,0.3)]' : 'border-dark-700'} p-5 rounded-xl flex flex-col relative overflow-hidden group hover:border-dark-500 transition-all">
+                                    ${day.status === 'current' ? '<div class="absolute top-0 left-0 w-full h-1 bg-blood-500"></div>' : ''}
+                                    <div class="flex justify-between items-center mb-3">
+                                        <span class="text-xl font-black text-white uppercase">${day.day}</span>
+                                        ${day.status === 'current' ? '<span class="flex h-3 w-3 relative"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blood-400 opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-blood-500"></span></span>' : ''}
+                                    </div>
+                                    <span class="text-xs font-bold ${day.type.includes('Şiddet') ? 'text-blood-400' : 'text-blue-400'} uppercase tracking-widest mb-1">${day.type}</span>
+                                    <p class="text-sm text-gray-300 font-medium mb-4 flex-1">${day.desc}</p>
+                                    <div class="mt-auto pt-3 border-t border-dark-800">
+                                        <p class="text-xs text-gray-500 italic font-mono flex items-start gap-1">
+                                            <svg class="w-3 h-3 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                            ${day.note}
+                                        </p>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `,
+            mental: () => `
+                <div class="fade-in space-y-6 max-w-5xl mx-auto">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-dark-800 border border-dark-700 rounded-xl p-8 shadow-xl">
+                            <h2 class="text-xl font-black text-white uppercase tracking-widest mb-6 flex items-center gap-3 border-b border-dark-700 pb-3">
+                                <svg class="w-6 h-6 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                                Günlük Psikolojik Rapor (Bulut)
+                            </h2>
+                            <form onsubmit="window.saveMentalLog(event)" class="space-y-6">
+                                <div>
+                                    <label class="flex justify-between text-sm font-bold text-gray-300 mb-2 uppercase tracking-wide">
+                                        <span>Antrenman Kalitesi</span>
+                                        <span class="text-blood-400 font-mono" id="val-training">5</span>
+                                    </label>
+                                    <input type="range" id="mental-training-slider" min="1" max="10" value="5" class="w-full accent-blood-500" oninput="document.getElementById('val-training').innerText=this.value">
+                                </div>
+                                <div>
+                                    <label class="flex justify-between text-sm font-bold text-gray-300 mb-2 uppercase tracking-wide">
+                                        <span>Stres & Baskı Seviyesi</span>
+                                        <span class="text-yellow-400 font-mono" id="val-stress">5</span>
+                                    </label>
+                                    <input type="range" id="mental-stress-slider" min="1" max="10" value="5" class="w-full accent-yellow-500" oninput="document.getElementById('val-stress').innerText=this.value">
+                                </div>
+                                <div>
+                                    <label class="flex justify-between text-sm font-bold text-gray-300 mb-2 uppercase tracking-wide">
+                                        <span>Özgüven & Maça Hazırlık</span>
+                                        <span class="text-blue-400 font-mono" id="val-conf">5</span>
+                                    </label>
+                                    <input type="range" id="mental-confidence-slider" min="1" max="10" value="5" class="w-full accent-blue-500" oninput="document.getElementById('val-conf').innerText=this.value">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-300 mb-2 uppercase tracking-wide">Günlük Jurnal (Dökül)</label>
+                                    <textarea id="mental-journal" rows="3" class="w-full bg-dark-900 border-2 border-dark-700 rounded-lg p-3 text-white focus:border-purple-500 focus:outline-none transition-colors" placeholder="Bugün zihninden neler geçti?..." required></textarea>
+                                </div>
+                                <button type="submit" class="w-full bg-purple-600 hover:bg-purple-500 text-white font-black py-4 rounded-lg transition-colors uppercase tracking-widest mt-4 shadow-lg shadow-purple-600/20">Buluta Kaydet & Analiz Al</button>
+                            </form>
+                        </div>
+
+                        <div class="bg-dark-800 border border-dark-700 rounded-xl p-8 shadow-xl flex flex-col h-full">
+                            <h2 class="text-xl font-black text-white uppercase tracking-widest mb-6 flex items-center gap-3 border-b border-dark-700 pb-3">
+                                <svg class="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                                Kayıtlı Koç Analizleri
+                            </h2>
+                            <div class="flex-1 overflow-y-auto pr-2 space-y-4">
+                                ${state.mentalLogs.length === 0 ? '<div class="text-gray-500 py-10 italic text-center">Henüz kaydedilmiş mental veri yok.</div>' : 
+                                    state.mentalLogs.map(log => `
+                                        <div class="bg-dark-900 border-l-4 border-purple-500 p-4 rounded-r-lg">
+                                            <div class="flex justify-between items-start mb-2">
+                                                <span class="text-xs text-gray-400 font-mono">${log.date}</span>
+                                                <span class="text-[10px] bg-dark-800 text-purple-400 px-2 py-1 rounded uppercase font-bold tracking-wider">${log.focusArea}</span>
+                                            </div>
+                                            <p class="text-sm text-gray-300 italic mb-3">"${log.journal}"</p>
+                                            <div class="bg-dark-800 border border-dark-700 p-3 rounded text-sm text-white">
+                                                <p class="text-xs text-green-500 font-bold mb-1 uppercase tracking-widest">Koç Analizi:</p>
+                                                <p class="leading-relaxed">${log.feedback}</p>
+                                            </div>
+                                        </div>
+                                    `).join('')
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `
+        };
+
+        const titles = { dashboard: 'ANA ÜS', workout: 'OPERASYONEL İDMAN DOSYASI', log: 'BİYOMETRİK VERİ GİRİŞİ', nutrition: 'YAKIT & HİDRASYON MERKEZİ', settings: 'PROFİL AYARLARI', stats: 'PERFORMANS ANALİZ GRAFİKLERİ', chat: 'KOÇ İLETİŞİM MERKEZİ', calendar: 'TURNUVA TAKVİMİ & TGF', weekly: 'HAFTALIK MAKROSİKÜL PLANI', mental: 'MENTAL MERKEZ & PSİKOLOJİ' };
+
+        window.switchTab = function(tabId) {
+            currentTab = tabId;
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active', 'bg-dark-700', 'text-white'));
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            if(activeBtn) {
+                activeBtn.classList.add('active', 'text-white');
+                activeBtn.style.borderRight = '3px solid #c53030';
+                activeBtn.style.backgroundColor = '#1a202c';
+            }
+            
+            document.getElementById('page-title').innerText = titles[tabId];
+            document.getElementById('content-area').innerHTML = views[tabId]();
+
+            if(tabId === 'dashboard' && state.tasks.length > 0) {
+                const completed = state.tasks.filter(t => t.completed).length;
+                document.getElementById('progress-bar').style.width = `${(completed / state.tasks.length) * 100}%`;
+            }
+            if(tabId === 'chat') window.scrollToBottom();
+            if(tabId === 'stats') renderCharts();
+        };
+
+        function renderCharts() {
+            Chart.defaults.color = '#a0aec0'; Chart.defaults.font.family = "'Inter', sans-serif";
+            if (weightChartInstance) weightChartInstance.destroy();
+            if (hrvChartInstance) hrvChartInstance.destroy();
+
+            const weightCtx = document.getElementById('weightChart').getContext('2d');
+            weightChartInstance = new Chart(weightCtx, {
+                type: 'line',
+                data: {
+                    labels: state.history.labels,
+                    datasets: [{ label: 'Vücut Ağırlığı (kg)', data: state.history.weightData, borderColor: '#c53030', backgroundColor: 'rgba(197, 48, 48, 0.1)', borderWidth: 3, pointBackgroundColor: '#fff', fill: true, tension: 0.3 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grid: { color: '#2d3748' } }, x: { grid: { color: '#2d3748' } } } }
+            });
+
+            const hrvCtx = document.getElementById('hrvChart').getContext('2d');
+            hrvChartInstance = new Chart(hrvCtx, {
+                type: 'bar',
+                data: {
+                    labels: state.history.labels,
+                    datasets: [{ label: 'HRV', data: state.history.hrvData, backgroundColor: state.history.hrvData.map(v => v > 75 ? '#4299e1' : (v > 40 ? '#ecc94b' : '#c53030')), borderRadius: 4 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 100, grid: { color: '#2d3748' } }, x: { grid: { display: false } } } }
+            });
+        }
+    </script>
+</body>
+</html>
